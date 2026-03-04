@@ -1,0 +1,46 @@
+name: Deploy to GCP VM
+
+on:
+  push:
+    branches:
+      - main  # main 브랜치에 코드가 푸시되면 자동 실행
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. 저장소 코드 가져오기
+        uses: actions/checkout@v4
+
+      - name: 2. Google Cloud 인증 (JSON 키 사용)
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: '${{ secrets.GCP_SA_KEY }}'
+
+      - name: 3. Google Cloud SDK 설정
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: 4. 소스코드 압축 및 GCP VM으로 전송 후 실행
+        run: |
+          echo "📦 소스코드를 압축합니다..."
+          tar -czvf deploy.tar.gz --exclude="node_modules" --exclude=".next" --exclude=".git" .
+
+          echo "🚀 GCP VM 인스턴스로 전송합니다..."
+          # GitHub Secrets에 저장된 서버 이름과 지역을 사용합니다.
+          gcloud compute scp deploy.tar.gz ${{ secrets.GCP_VM_NAME }}:~/deploy.tar.gz --zone=${{ secrets.GCP_ZONE }}
+          
+          echo "🔨 서버에서 도커 재실행을 트리거합니다..."
+          gcloud compute ssh ${{ secrets.GCP_VM_NAME }} --zone=${{ secrets.GCP_ZONE }} --command="
+            mkdir -p ~/survey-platform
+            tar -xzvf ~/deploy.tar.gz -C ~/survey-platform > /dev/null
+            
+            cd ~/survey-platform
+            
+            # 컨테이너 내리고 빌드 후 다시 올리기
+            sudo docker compose down
+            sudo docker compose up --build -d
+            
+            # 임시 파일 삭제
+            rm ~/deploy.tar.gz
+          "
