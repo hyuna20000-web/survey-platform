@@ -1,0 +1,133 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int        @id @default(autoincrement())
+  email        String     @unique
+  passwordHash String
+  createdAt    DateTime   @default(now())
+  surveys      Survey[]
+  responses    Response[]
+}
+
+model Survey {
+  id          Int        @id @default(autoincrement())
+  userId      Int
+  user        User       @relation(fields: [userId], references: [id])
+  title       String
+  description String?    @db.Text
+  isPublished Boolean    @default(false)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  
+  // 커스터마이징 (테마) 속성
+  themeFontColor    String?
+  themeBgColor      String?
+  themeBgImageUrl   String?
+  themeMusicUrl     String?
+
+  // 결과 랜딩페이지 룰 (JSON 배열)
+  // 예: [{ minScore: 0, maxScore: 10, title: "A타입", description: "설명..." }]
+  resultRules       Json?
+
+  questions   Question[]
+  responses   Response[]
+}
+
+enum QuestionType {
+  TEXT
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+}
+
+model Question {
+  id             Int          @id @default(autoincrement())
+  surveyId       Int
+  survey         Survey       @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  type           QuestionType
+  title          String
+  description    String?      @db.Text
+  imageUrl       String?
+  isRequired     Boolean      @default(false)
+  minChoices     Int?
+  maxChoices     Int?
+  orderIndex     Int
+  options        Option[]
+  
+  // 조건부 로직 (현재 문항에 설정된 룰 JSON)
+  logicJson      Json?
+  
+  // 문항별 테마 (커스터마이징)
+  themeFontColor    String?
+  themeBgColor      String?
+  themeBgImageUrl   String?
+  themeMusicUrl     String?
+
+  // (기존 관계형 조건부 로직 테이블은 하위 호환성 위해 유지하거나 무시)
+  conditions     Condition[]  @relation("QuestionConditions")
+  
+  // 조건부 로직 (다른 조건에 의해 현재 문항이 타겟이 되는 경우)
+  targetOf       Condition[]  @relation("TargetQuestion")
+
+  answers        Answer[]
+}
+
+model Option {
+  id         Int         @id @default(autoincrement())
+  questionId Int
+  question   Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  text       String
+  imageUrl   String?
+  orderIndex Int
+  
+  // 가중치(점수) 설정
+  weight     Int         @default(0)
+  
+  // 이 옵션이 선택되었을 때 발동하는 조건
+  conditions Condition[]
+
+  answers    Answer[]
+}
+
+model Condition {
+  id               Int      @id @default(autoincrement())
+  questionId       Int
+  question         Question @relation("QuestionConditions", fields: [questionId], references: [id], onDelete: Cascade)
+  
+  optionId         Int?
+  option           Option?  @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  
+  textMatch        String?  @db.Text // 주관식 조건일 경우 매칭할 텍스트
+  
+  targetQuestionId Int
+  targetQuestion   Question @relation("TargetQuestion", fields: [targetQuestionId], references: [id], onDelete: Cascade)
+}
+
+model Response {
+  id          Int       @id @default(autoincrement())
+  surveyId    Int
+  survey      Survey    @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  userId      Int?      // null 이면 익명
+  user        User?     @relation(fields: [userId], references: [id])
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+  totalScore  Int       @default(0)
+  answers     Answer[]
+}
+
+model Answer {
+  id          Int      @id @default(autoincrement())
+  responseId  Int
+  response    Response @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  questionId  Int
+  question    Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  optionId    Int?     // 선택형 문항일 때
+  option      Option?  @relation(fields: [optionId], references: [id])
+  textValue   String?  @db.Text // 주관식 문항일 때
+}
