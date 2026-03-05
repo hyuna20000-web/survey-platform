@@ -15,6 +15,7 @@ interface ResultRule {
 
 interface SurveyData {
   title: string;
+  themeFontFamily?: string;
   themeFontColor?: string;
   themeBgColor?: string;
   themeBgImageUrl?: string;
@@ -62,9 +63,20 @@ function ResultContent() {
     rule => score >= rule.minScore && score <= rule.maxScore
   );
 
+  const getFontFamilyStyle = (family: string) => {
+    switch(family) {
+      case 'serif': return 'ui-serif, Georgia, Cambria, "Times New Roman", Times, serif';
+      case 'monospace': return 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace';
+      case 'cursive': return 'cursive';
+      case 'system-ui': return 'system-ui';
+      default: return 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+    }
+  };
+
   const pageThemeStyles = {
     backgroundColor: '#f9fafb',
     color: '#111827',
+    fontFamily: survey.themeFontFamily ? getFontFamilyStyle(survey.themeFontFamily) : undefined,
   };
 
   const itemThemeStyles = {

@@ -56,7 +56,7 @@ app.post('/api/upload', upload.single('file'), (req, res) => {
 // 설문조사 저장 API
 app.post('/api/surveys', async (req, res) => {
   try {
-    const { title, description, questions, themeFontColor, themeBgColor, themeBgImageUrl, themeMusicUrl } = req.body;
+    const { title, description, questions, themeFontFamily, themeFontColor, themeBgColor, themeBgImageUrl, themeMusicUrl, resultRules } = req.body;
     
     // 더미 유저 생성 (임시)
     let user = await prisma.user.findFirst();
@@ -72,11 +72,12 @@ app.post('/api/surveys', async (req, res) => {
         description: description || '',
         userId: user.id,
         isPublished: true,
+        themeFontFamily: themeFontFamily || null,
         themeFontColor: themeFontColor || null,
         themeBgColor: themeBgColor || null,
         themeBgImageUrl: themeBgImageUrl || null,
         themeMusicUrl: themeMusicUrl || null,
-        resultRules: req.body.resultRules || [],
+        resultRules: resultRules || [],
         questions: {
           create: questions.map((q: any, index: number) => ({
             type: q.type,
@@ -85,6 +86,9 @@ app.post('/api/surveys', async (req, res) => {
             imageUrl: q.imageUrl,
             isRequired: q.isRequired,
             orderIndex: index,
+            themeFontFamily: q.themeFontFamily || null,
+            themeFontSize: q.themeFontSize || null,
+            isBold: q.isBold || false,
             themeFontColor: q.themeFontColor || null,
             themeBgColor: q.themeBgColor || null,
             themeBgImageUrl: q.themeBgImageUrl || null,
@@ -93,7 +97,9 @@ app.post('/api/surveys', async (req, res) => {
               create: (q.options || []).map((opt: any, oIndex: number) => ({
                 text: opt.text,
                 orderIndex: oIndex,
-                weight: opt.weight || 0
+                weight: opt.weight || 0,
+                themeFontColor: opt.themeFontColor || null,
+                isBold: opt.isBold || false
               }))
             },
             // 조건부 로직 (임시 구현)
@@ -114,13 +120,14 @@ app.post('/api/surveys', async (req, res) => {
 app.put('/api/surveys/:id', async (req, res) => {
   try {
     const surveyId = Number(req.params.id);
-    const { title, description, questions, themeFontColor, themeBgColor, themeBgImageUrl, themeMusicUrl, resultRules } = req.body;
+    const { title, description, questions, themeFontFamily, themeFontColor, themeBgColor, themeBgImageUrl, themeMusicUrl, resultRules } = req.body;
 
     await prisma.survey.update({
       where: { id: surveyId },
       data: {
         title: title || '제목 없는 설문지',
         description: description || '',
+        themeFontFamily: themeFontFamily || null,
         themeFontColor: themeFontColor || null,
         themeBgColor: themeBgColor || null,
         themeBgImageUrl: themeBgImageUrl || null,
@@ -154,6 +161,9 @@ app.put('/api/surveys/:id', async (req, res) => {
             imageUrl: q.imageUrl,
             isRequired: q.isRequired,
             orderIndex: i,
+            themeFontFamily: q.themeFontFamily || null,
+            themeFontSize: q.themeFontSize || null,
+            isBold: q.isBold || false,
             themeFontColor: q.themeFontColor || null,
             themeBgColor: q.themeBgColor || null,
             themeBgImageUrl: q.themeBgImageUrl || null,
@@ -163,7 +173,9 @@ app.put('/api/surveys/:id', async (req, res) => {
               create: (q.options || []).map((opt: any, oIndex: number) => ({
                 text: opt.text,
                 orderIndex: oIndex,
-                weight: opt.weight || 0
+                weight: opt.weight || 0,
+                themeFontColor: opt.themeFontColor || null,
+                isBold: opt.isBold || false
               }))
             }
           }
@@ -179,6 +191,9 @@ app.put('/api/surveys/:id', async (req, res) => {
             imageUrl: q.imageUrl,
             isRequired: q.isRequired,
             orderIndex: i,
+            themeFontFamily: q.themeFontFamily || null,
+            themeFontSize: q.themeFontSize || null,
+            isBold: q.isBold || false,
             themeFontColor: q.themeFontColor || null,
             themeBgColor: q.themeBgColor || null,
             themeBgImageUrl: q.themeBgImageUrl || null,
@@ -194,7 +209,9 @@ app.put('/api/surveys/:id', async (req, res) => {
               questionId,
               text: opt.text,
               orderIndex: oIndex,
-              weight: opt.weight || 0
+              weight: opt.weight || 0,
+              themeFontColor: opt.themeFontColor || null,
+              isBold: opt.isBold || false
             }))
           });
         }

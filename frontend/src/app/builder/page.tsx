@@ -12,6 +12,8 @@ interface Option {
   id: string;
   text: string;
   weight?: number;
+  themeFontColor?: string;
+  isBold?: boolean;
 }
 
 interface Logic {
@@ -29,6 +31,9 @@ interface Question {
   options?: Option[];
   imageUrl?: string | null;
   logicSettings?: Logic[];
+  themeFontFamily?: string;
+  themeFontSize?: string;
+  isBold?: boolean;
   themeFontColor?: string;
   themeBgColor?: string;
   themeBgImageUrl?: string;
@@ -42,6 +47,7 @@ export default function BuilderPage() {
   const [surveyDesc, setSurveyDesc] = useState('');
   
   // 테마 설정
+  const [themeFontFamily, setThemeFontFamily] = useState('sans-serif');
   const [themeFontColor, setThemeFontColor] = useState('#000000');
   const [themeBgColor, setThemeBgColor] = useState('#f9fafb');
   const [themeBgImageUrl, setThemeBgImageUrl] = useState<string | null>(null);
@@ -92,6 +98,7 @@ export default function BuilderPage() {
           if (data && !data.error) {
             setSurveyTitle(data.title || '제목 없는 설문지');
             setSurveyDesc(data.description || '');
+            setThemeFontFamily(data.themeFontFamily || 'sans-serif');
             setThemeFontColor(data.themeFontColor || '#000000');
             setThemeBgColor(data.themeBgColor || '#f9fafb');
             setThemeBgImageUrl(data.themeBgImageUrl || null);
@@ -104,7 +111,13 @@ export default function BuilderPage() {
                 ...q,
                 id: String(q.id),
                 logicSettings: q.logicJson || [],
-                options: q.options?.map((o: any) => ({ id: String(o.id), text: o.text, weight: o.weight || 0 })) || []
+                options: q.options?.map((o: any) => ({ 
+                  id: String(o.id), 
+                  text: o.text, 
+                  weight: o.weight || 0,
+                  themeFontColor: o.themeFontColor,
+                  isBold: o.isBold || false
+                })) || []
               })));
             }
           }
@@ -219,6 +232,7 @@ export default function BuilderPage() {
         body: JSON.stringify({
           title: surveyTitle,
           description: surveyDesc,
+          themeFontFamily,
           themeFontColor,
           themeBgColor,
           themeBgImageUrl,
@@ -372,6 +386,16 @@ export default function BuilderPage() {
     }
   };
 
+  const getFontFamilyStyle = (family: string) => {
+    switch(family) {
+      case 'sans-serif': return "'Noto Sans KR', sans-serif";
+      case 'serif': return "'Noto Serif KR', serif";
+      case 'cursive': return "'Nanum Pen Script', cursive";
+      case 'dohyeon': return "'Do Hyeon', sans-serif";
+      default: return "'Noto Sans KR', sans-serif";
+    }
+  };
+
   const renderMobilePreview = () => {
     const currentQ = questions[currentPreviewIndex];
     if (!currentQ) return null;
@@ -380,6 +404,7 @@ export default function BuilderPage() {
       (Array.isArray(previewAnswers[currentQ.id]) ? previewAnswers[currentQ.id].length > 0 : String(previewAnswers[currentQ.id]).trim() !== '');
     const canProceed = !currentQ.isRequired || isAnswered;
 
+    const currentFontFamily = currentQ?.themeFontFamily || themeFontFamily || 'sans-serif';
     const currentFontColor = currentQ?.themeFontColor || themeFontColor || '#111827';
     const currentBgColor = currentQ?.themeBgColor || themeBgColor || '#ffffff';
     const currentBgImageUrl = currentQ?.themeBgImageUrl || themeBgImageUrl;
@@ -392,6 +417,7 @@ export default function BuilderPage() {
       backgroundPosition: 'center',
       color: currentFontColor,
       transition: 'background-color 0.5s, background-image 0.5s',
+      fontFamily: getFontFamilyStyle(currentFontFamily),
     };
 
     return (
@@ -410,7 +436,7 @@ export default function BuilderPage() {
               <span className="font-bold text-sm" style={{ color: currentFontColor || '#2563eb' }}>{currentPreviewIndex + 1} <span className="opacity-50 font-normal">/ {questions.length}</span></span>
               {currentQ.isRequired && <span className="bg-red-50 text-red-600 text-[10px] px-1.5 py-0.5 rounded font-semibold">필수</span>}
             </div>
-            <h3 className="text-base font-medium mb-3" style={{ color: currentFontColor || 'inherit' }}>{currentQ.title}</h3>
+            <h3 className={`mb-3 ${currentQ.themeFontSize || 'text-base'}`} style={{ color: currentFontColor || 'inherit', fontWeight: currentQ.isBold ? '900' : '500' }}>{currentQ.title}</h3>
             {currentQ.description && <p className="text-xs opacity-80 mb-3" style={{ color: currentFontColor || 'inherit' }}>{currentQ.description}</p>}
             
             {currentQ.imageUrl && <img src={currentQ.imageUrl} alt="img" className="mb-3 max-h-40 object-contain rounded-lg shadow-sm" />}
@@ -465,7 +491,7 @@ export default function BuilderPage() {
                       >
                         {alphaLabel}
                       </div>
-                      <span className={`flex-1 leading-snug ${isSelected ? 'font-semibold' : ''}`} style={{ color: currentFontColor || 'inherit' }}>{opt.text}</span>
+                      <span className={`flex-1 leading-snug ${isSelected ? 'font-semibold' : ''}`} style={{ color: opt.themeFontColor || currentFontColor || 'inherit', fontWeight: opt.isBold ? 'bold' : (isSelected ? '600' : 'normal') }}>{opt.text}</span>
                     </label>
                   );
                 })}
@@ -548,8 +574,18 @@ export default function BuilderPage() {
 
         <div className="h-px w-full bg-gray-200 my-2" />
         
-        <h3 className="font-bold text-gray-700">테마 설정</h3>
+        <h3 className="font-bold text-gray-700">전역 테마 설정</h3>
         <div className="flex flex-col gap-3">
+          {/* <div>
+            <label className="text-sm text-gray-600 block mb-1">기본 폰트 글꼴</label>
+            <select className="w-full text-sm p-2 border rounded outline-none" value={themeFontFamily} onChange={e => setThemeFontFamily(e.target.value)}>
+              <option value="sans-serif">기본 폰트 (고딕 계열)</option>
+              <option value="serif">바탕체 (명조 계열)</option>
+              <option value="monospace">고정폭 (코딩 스타일)</option>
+              <option value="cursive">궁서체 (필기체)</option>
+              <option value="system-ui">시스템 기본</option>
+            </select>
+          </div> */}
           <div>
             <label className="text-sm text-gray-600 block mb-1">폰트 색상</label>
             <input type="color" className="w-full h-10 rounded cursor-pointer" value={themeFontColor} onChange={e => setThemeFontColor(e.target.value)} />
@@ -686,7 +722,22 @@ export default function BuilderPage() {
                                         value={opt.text} 
                                         placeholder="옵션 내용"
                                         onChange={(e) => updateOption(q.id, opt.id, { text: e.target.value })} 
+                                        style={{ color: opt.themeFontColor || 'inherit', fontWeight: opt.isBold ? 'bold' : 'normal' }}
                                       />
+                                      <input
+                                        type="color"
+                                        className="w-6 h-6 p-0 border-0 rounded cursor-pointer flex-shrink-0"
+                                        title="보기 글자색상"
+                                        value={opt.themeFontColor || '#000000'}
+                                        onChange={(e) => updateOption(q.id, opt.id, { themeFontColor: e.target.value })}
+                                      />
+                                      <button 
+                                        onClick={() => updateOption(q.id, opt.id, { isBold: !opt.isBold })}
+                                        className={`p-1 rounded text-sm font-serif border ${opt.isBold ? 'bg-gray-200 border-gray-400' : 'bg-transparent border-transparent text-gray-500 hover:bg-gray-100'}`}
+                                        title="보기 굵게"
+                                      >
+                                        B
+                                      </button>
                                       <input
                                         type="number"
                                         className="w-14 md:w-16 p-1 border rounded text-sm text-center outline-none focus:border-blue-500 flex-shrink-0"
@@ -934,6 +985,45 @@ export default function BuilderPage() {
                 const currentQ = questions.find(q => q.id === activeThemeModal);
                 return (
                   <>
+                    <div>
+                      <label className="text-sm text-gray-600 block mb-1">문항 글꼴 (Font Family)</label>
+                      <select 
+                        className="w-full text-sm p-2 border rounded outline-none mb-2" 
+                        value={currentQ?.themeFontFamily || ''} 
+                        onChange={e => updateQuestion(activeThemeModal, { themeFontFamily: e.target.value || undefined })}
+                      >
+                        <option value="">전역 테마 따르기</option>
+                        <option value="sans-serif">고딕 계열 (sans-serif)</option>
+                        <option value="serif">명조 계열 (serif)</option>
+                        <option value="monospace">고정폭 (monospace)</option>
+                        <option value="cursive">필기체 (cursive)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-sm text-gray-600 block mb-1">문항 폰트 크기</label>
+                      <select 
+                        className="w-full text-sm p-2 border rounded outline-none mb-2" 
+                        value={currentQ?.themeFontSize || ''} 
+                        onChange={e => updateQuestion(activeThemeModal, { themeFontSize: e.target.value || undefined })}
+                      >
+                        <option value="">기본 크기</option>
+                        <option value="text-sm">작게</option>
+                        <option value="text-base">보통</option>
+                        <option value="text-lg">크게</option>
+                        <option value="text-xl">더 크게</option>
+                        <option value="text-2xl">아주 크게</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer mb-4">
+                        <input 
+                          type="checkbox" 
+                          checked={currentQ?.isBold || false} 
+                          onChange={e => updateQuestion(activeThemeModal, { isBold: e.target.checked })} 
+                        />
+                        문항 텍스트 굵게 (Bold)
+                      </label>
+                    </div>
                     <div>
                       <label className="text-sm text-gray-600 block mb-1">폰트 색상</label>
                       <input 

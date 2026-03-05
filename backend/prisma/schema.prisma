@@ -27,13 +27,13 @@ model Survey {
   updatedAt   DateTime   @updatedAt
   
   // 커스터마이징 (테마) 속성
+  themeFontFamily   String?
   themeFontColor    String?
   themeBgColor      String?
   themeBgImageUrl   String?
   themeMusicUrl     String?
 
   // 결과 랜딩페이지 룰 (JSON 배열)
-  // 예: [{ minScore: 0, maxScore: 10, title: "A타입", description: "설명..." }]
   resultRules       Json?
 
   questions   Question[]
@@ -64,17 +64,16 @@ model Question {
   logicJson      Json?
   
   // 문항별 테마 (커스터마이징)
+  themeFontFamily   String?
+  themeFontSize     String?
+  isBold            Boolean      @default(false)
   themeFontColor    String?
   themeBgColor      String?
   themeBgImageUrl   String?
   themeMusicUrl     String?
 
-  // (기존 관계형 조건부 로직 테이블은 하위 호환성 위해 유지하거나 무시)
   conditions     Condition[]  @relation("QuestionConditions")
-  
-  // 조건부 로직 (다른 조건에 의해 현재 문항이 타겟이 되는 경우)
   targetOf       Condition[]  @relation("TargetQuestion")
-
   answers        Answer[]
 }
 
@@ -86,12 +85,12 @@ model Option {
   imageUrl   String?
   orderIndex Int
   
-  // 가중치(점수) 설정
-  weight     Int         @default(0)
+  // 가중치(점수) 및 보기별 스타일 설정
+  weight          Int         @default(0)
+  themeFontColor  String?
+  isBold          Boolean     @default(false)
   
-  // 이 옵션이 선택되었을 때 발동하는 조건
   conditions Condition[]
-
   answers    Answer[]
 }
 

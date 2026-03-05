@@ -7,6 +7,9 @@ import { ArrowRight, ArrowLeft, CheckCircle2 } from 'lucide-react';
 interface Option {
   id: number;
   text: string;
+  weight?: number;
+  themeFontColor?: string;
+  isBold?: boolean;
 }
 
 interface Question {
@@ -18,6 +21,9 @@ interface Question {
   isRequired: boolean;
   options: Option[];
   logicJson?: any;
+  themeFontFamily?: string;
+  themeFontSize?: string;
+  isBold?: boolean;
   themeFontColor?: string;
   themeBgColor?: string;
   themeBgImageUrl?: string;
@@ -28,6 +34,7 @@ interface Survey {
   id: number;
   title: string;
   description: string;
+  themeFontFamily?: string;
   themeFontColor?: string;
   themeBgColor?: string;
   themeBgImageUrl?: string;
@@ -74,14 +81,26 @@ export default function TakeSurveyPage() {
   const progress = ((currentIndex + 1) / survey.questions.length) * 100;
 
   // 문항별 테마 혹은 전역 테마 폴백
+  const currentFontFamily = currentQ?.themeFontFamily || survey.themeFontFamily || 'sans-serif';
   const currentFontColor = currentQ?.themeFontColor || survey.themeFontColor || '#111827';
   const currentBgColor = currentQ?.themeBgColor || survey.themeBgColor || '#ffffff';
   const currentBgImageUrl = currentQ?.themeBgImageUrl || survey.themeBgImageUrl;
   const currentMusicUrl = currentQ?.themeMusicUrl || survey.themeMusicUrl;
 
+  const getFontFamilyStyle = (family: string) => {
+    switch(family) {
+      case 'serif': return 'ui-serif, Georgia, Cambria, "Times New Roman", Times, serif';
+      case 'monospace': return 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace';
+      case 'cursive': return 'cursive';
+      case 'system-ui': return 'system-ui';
+      default: return 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+    }
+  };
+
   const pageThemeStyles = {
     backgroundColor: '#f9fafb', // 전체 페이지는 기본 배경색 유지
     color: '#111827',
+    fontFamily: getFontFamilyStyle(currentFontFamily),
   };
 
   const itemThemeStyles = {
@@ -204,7 +223,7 @@ export default function TakeSurveyPage() {
                 <span className="font-bold text-lg" style={{ color: currentFontColor || '#2563eb' }}>{currentIndex + 1} <span className="opacity-50 font-normal">/ {survey.questions.length}</span></span>
                 {currentQ.isRequired && <span className="bg-red-50 text-red-600 text-xs px-2 py-1 rounded-md font-semibold tracking-wide">필수</span>}
               </div>
-              <h2 className="text-2xl md:text-3xl font-bold leading-snug mb-3" style={{ color: currentFontColor || 'inherit' }}>
+              <h2 className={`font-bold leading-snug mb-3 ${currentQ.themeFontSize || 'text-2xl md:text-3xl'}`} style={{ color: currentFontColor || 'inherit', fontWeight: currentQ.isBold ? '900' : 'bold' }}>
                 {currentQ.title}
               </h2>
               {currentQ.description && (
@@ -273,7 +292,7 @@ export default function TakeSurveyPage() {
                         >
                           {alphaLabel}
                         </div>
-                        <span className={`text-lg md:text-xl flex-1 ${isSelected ? 'font-semibold' : ''}`} style={{ color: currentFontColor || 'inherit' }}>
+                        <span className={`text-lg md:text-xl flex-1 ${isSelected ? 'font-semibold' : ''}`} style={{ color: opt.themeFontColor || currentFontColor || 'inherit', fontWeight: opt.isBold ? 'bold' : (isSelected ? '600' : 'normal') }}>
                           {opt.text}
                         </span>
                         {isSelected && <CheckCircle2 className="ml-2" size={24} style={{ color: currentFontColor || '#2563eb' }} />}
