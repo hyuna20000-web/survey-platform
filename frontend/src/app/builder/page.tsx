@@ -83,9 +83,14 @@ export default function BuilderPage() {
   const fileInputRefs = useRef<{ [key: string]: HTMLInputElement | null }>({});
 
   const [previewMode, setPreviewMode] = useState(false);
-  const [currentPreviewIndex, setCurrentPreviewIndex] = useState(0);
+  const [currentPreviewIndex, setCurrentPreviewIndex] = useState(-1); // -1 means cover page
   const [previewAnswers, setPreviewAnswers] = useState<{[key: string]: any}>({});
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  // Auto-save logic
+  const [isAutoSaving, setIsAutoSaving] = useState(false);
+  const [lastSavedTime, setLastSavedTime] = useState<Date | null>(null);
+  const isInitialLoad = useRef(true);
 
   useEffect(() => {
     const searchParams = new URLSearchParams(window.location.search);
@@ -534,14 +539,15 @@ export default function BuilderPage() {
 
 
   return (
-    <div className="flex flex-col md:flex-row h-screen bg-gray-50 text-black overflow-hidden relative">
+    <div className="flex flex-col lg:flex-row h-screen bg-gray-50 text-black overflow-hidden relative">
       {/* Mobile Top Bar */}
-      <div className="md:hidden flex items-center justify-between bg-white p-4 border-b border-gray-200 shadow-sm z-20">
+      <div className="lg:hidden flex items-center justify-between bg-white p-4 border-b border-gray-200 shadow-sm z-20">
         <div className="flex items-center gap-3">
           <Link href="/" className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition">
             <Home size={20} />
           </Link>
           <h2 className="text-xl font-bold">설문 빌더</h2>
+          {isAutoSaving && <span className="text-xs text-blue-500 font-medium ml-2 animate-pulse">저장 중...</span>}
         </div>
         <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="p-2 bg-gray-100 rounded-lg">
           {isSidebarOpen ? <X size={20} /> : <Menu size={20} />}
@@ -569,7 +575,10 @@ export default function BuilderPage() {
         </button>
         <button onClick={() => { saveSurvey(); setIsSidebarOpen(false); }} className="flex items-center justify-center gap-2 p-3 border border-blue-600 text-blue-600 font-medium rounded-lg hover:bg-blue-50 transition">
           <Save size={20} />
-          <span>설문지 저장</span>
+          <div className="flex flex-col items-start">
+            <span>수동 저장</span>
+            {lastSavedTime && <span className="text-[10px] opacity-70">최근 저장: {lastSavedTime.toLocaleTimeString()}</span>}
+          </div>
         </button>
 
         <div className="h-px w-full bg-gray-200 my-2" />
